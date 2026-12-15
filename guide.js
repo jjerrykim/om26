@@ -639,15 +639,62 @@ export const STAGES = [
     id: "analysis",
     name: "성과분석",
     chapter: "",
-    desc: "광고가 노출된 뒤 고객이 어디서 멈췄는지 숫자로 찾고, 다음 달 개선 행동을 정합니다.",
-    produce: ["직접전환 진단", "간접전환 진단"],
+    desc: "광고 관리자와 GA4의 숫자로 고객이 어디서 멈췄는지 찾고, 다음 개선 행동을 정합니다.",
+    produce: ["광고 · GA4 성과 확인", "직접전환 진단", "간접전환 진단"],
     points: [
-      "직접전환은 광고 클릭으로, 간접전환은 저장 · 피드 방문 · 검색을 거쳐 구매",
+      "노출 · 클릭은 광고 관리자, 사이트 유입 · 회원가입은 GA4에서 확인",
       "갈림길마다 숫자를 넣으면 이탈이 가장 큰 가지가 표시됨",
       "개선 행동은 가장 큰 이탈 가지부터 하나씩"
     ],
     overview: ["direct", "indirect"],
     tasks: [
+      {
+        id: "ga4",
+        title: "광고 · GA4 성과 확인",
+        desc: "광고 관리자의 노출 · 클릭과 GA4의 유입 · 주요 이벤트를 한 흐름으로 이어, 어디서 사람이 빠지는지 봅니다.",
+        files: "image",
+        points: [
+          "방문 수보다 참여율과 주요 이벤트를 먼저 봄",
+          "채널별 비교는 트래픽 획득 보고서. 메타 광고 유입은 source instagram, medium paid_social로 보임",
+          "Direct가 많으면 출처를 모르는 방문이 많다는 뜻. UTM 링크를 다시 확인"
+        ],
+        steps: [
+          "광고 관리자에서 같은 기간의 노출 · 클릭 · 비용을 확인합니다. 집행하지 않았다면 비워 둡니다.",
+          "GA4 보고서에서 활성 사용자 · 세션 · 참여율 · 평균 참여 시간을 확인합니다. 메뉴가 안 보이면 위쪽 검색창에 보고서 이름을 입력합니다.",
+          "이벤트 보고서에서 cta_click · sign_up 횟수를 적습니다. 트래픽 획득 보고서에서 Paid Social 행의 세션(광고로 들어온 세션)과 세션이 많은 채널 3개를 적습니다.",
+          "보고서 화면을 캡처해 올리고 한 줄 해석을 적어 저장합니다. 노출 · 클릭은 직접전환 진단 트리에 자동으로 들어갑니다."
+        ],
+        guide: {
+          title: "숫자는 어디서 보나",
+          steps: [
+            ["광고 관리자", "노출 · 클릭 · 비용. adsmanager.facebook.com의 캠페인 표"],
+            ["보고서 개요", "활성 사용자 · 평균 참여 시간 · 이벤트 수 카드"],
+            ["리드 생성 > 트래픽 획득", "채널별 세션 · 참여율 · 주요 이벤트. 표 위 합계 줄이 전체 값"],
+            ["사용자 참여 발생 시간 및 유지율 보기 > 이벤트", "이벤트 이름별 횟수 (cta_click · sign_up)"],
+            ["실시간 개요", "지금 접속 중인 사람과 첫 사용자 소스"]
+          ],
+          note: "메뉴 구성은 계정을 만들 때 고른 비즈니스 목표에 따라 다릅니다. 메뉴가 안 보이면 위쪽 검색창에 보고서 이름(예: 트래픽 획득)을 입력하세요."
+        },
+        fields: [
+          { k: "period", label: "기간", type: "text", ph: "12월 1일~7일" },
+          { k: "imp", label: "광고 노출 (광고 관리자)", type: "count", ph: "12000" },
+          { k: "clk", label: "광고 클릭 (광고 관리자)", type: "count", ph: "180" },
+          { k: "cost", label: "광고 비용 (원)", type: "count", ph: "10000" },
+          { k: "adSessions", label: "광고로 들어온 세션 (트래픽 획득 Paid Social)", type: "count", ph: "150" },
+          { k: "users", label: "활성 사용자 (GA4)", type: "count", ph: "430" },
+          { k: "sessions", label: "세션", type: "count", ph: "780" },
+          { k: "engage", label: "참여율 (%)", type: "count", ph: "59.6" },
+          { k: "time", label: "평균 참여 시간", type: "text", ph: "1분 20초" },
+          { k: "cta", label: "cta_click 횟수", type: "count", ph: "62" },
+          { k: "signup", label: "sign_up 횟수", type: "count", ph: "15" },
+          { k: "ch", label: "세션이 많은 채널 3개 (트래픽 획득)", type: "group", count: 3, names: ["1위", "2위", "3위"], fields: [
+            { k: "name", label: "채널", type: "select", options: ["Paid Social", "Organic Social", "Organic Search", "Paid Search", "Referral", "Direct", "Email"] },
+            { k: "sessions", label: "세션", type: "count", ph: "120" },
+            { k: "engage", label: "참여율 (%)", type: "count", ph: "62" }
+          ] },
+          { k: "insight", label: "한 줄 해석", type: "text", ph: "메타 광고 클릭은 많지만 참여율이 낮음. 첫 화면 문구를 광고 문구와 맞출 것" }
+        ]
+      },
       {
         id: "direct",
         title: "직접전환 진단",
@@ -658,7 +705,7 @@ export const STAGES = [
           "장바구니 이탈은 리타겟팅 재노출(AI 학습), 재구매 안 함은 제품 퀄리티와 CRM"
         ],
         steps: [
-          "광고 관리자와 분석 도구에서 노출, 클릭, 구매, 장바구니 등 확인할 수 있는 숫자를 찾습니다.",
+          "노출 · 클릭은 광고 관리자, 사이트 유입 · 회원가입 등은 GA4에서 찾습니다. 광고 · GA4 성과 확인에 넣은 노출 · 클릭은 자동으로 들어갑니다.",
           "트리의 칸에 같은 기간의 숫자를 넣습니다. 모르는 칸은 비워 둡니다.",
           "기간과 다음 달에 할 일을 적고 저장합니다. 이탈이 가장 큰 가지와 개선 행동이 대시보드에 표시됩니다."
         ],

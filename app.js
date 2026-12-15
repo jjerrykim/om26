@@ -717,6 +717,24 @@ function renderResult(data, st, t, r) {
       ${copies.length > 1 ? `<div class="copies">${copies.map((c, i) => `<div class="pane"><span class="mono muted">카피 ${i + 1}안</span><h4>${esc(c.title || "-")}</h4><p>${cell(c.copy)}</p></div>`).join("")}</div>` : ""}
       ${bench.length ? `<div class="tbl-wrap"><table class="tbl bench"><thead><tr><th>벤치마킹</th><th>훅 (첫 문장)</th><th>장별 구성</th><th>CTA</th></tr></thead><tbody>${bench.map(b => `<tr><th>${esc(b.src || "-")}</th><td>${esc(b.hook || "-")}</td><td>${esc(b.flow || "-")}</td><td>${esc(b.cta || "-")}</td></tr>`).join("")}</tbody></table></div>` : ""}`;
     }
+    case "ga4": {
+      const num = v => (v === "" || v == null ? null : Number(v));
+      const flow = list => list.filter(([, v]) => v != null);
+      const adFlow = flow([["광고 노출", num(r.imp), "광고 관리자"], ["광고 클릭", num(r.clk), "광고 관리자"], ["광고로 들어온 세션", num(r.adSessions), "GA4 Paid Social"]]);
+      const siteFlow = flow([["전체 세션", num(r.sessions), "GA4"], ["cta_click", num(r.cta), "GA4 이벤트"], ["sign_up", num(r.signup), "GA4 이벤트"]]);
+      const funnel = (title, steps) => { if (steps.length < 2) return ""; const max = Math.max(1, ...steps.map(([, v]) => v)); return `<div class="adsub"><h4>${title}</h4><ol class="funnel">${steps.map(([k, v, src], i) => `<li><span class="fl-k"><b>${k}</b><small class="mono">${src}</small></span><span class="fl-bar"><i style="width:${Math.max(1.5, v / max * 100).toFixed(1)}%"></i></span><span class="fl-v mono">${cnt(v)}${i ? `<small>${pct(v, steps[i - 1][1])}</small>` : ""}</span></li>`).join("")}</ol></div>`; };
+      const tiles = [["활성 사용자", num(r.users) != null ? cnt(r.users) : "-"], ["세션", num(r.sessions) != null ? cnt(r.sessions) : "-"], ["참여율", num(r.engage) != null ? `${r.engage}%` : "-"], ["평균 참여 시간", r.time || "-"], ["클릭률", num(r.imp) && num(r.clk) != null ? pct(r.clk, r.imp) : "-"], ["클릭당 비용", num(r.cost) && num(r.clk) ? won(r.cost / r.clk) : "-"]];
+      const ch = (r.ch || []).filter(c => c && c.name && (c.sessions !== "" || c.engage !== ""));
+      return `<div class="adrep">
+        ${r.period ? `<p class="adper mono">${esc(r.period)}</p>` : ""}
+        <div class="adk">${tiles.map(([k, v]) => `<div><span class="mono">${k}</span><b>${esc(v)}</b></div>`).join("")}</div>
+        ${funnel("광고 흐름", adFlow)}
+        ${funnel("사이트 흐름", siteFlow)}
+        ${adFlow.length > 1 || siteFlow.length > 1 ? `<p class="adleg mono">오른쪽 작은 숫자는 바로 윗단계 대비 비율</p>` : ""}
+        ${ch.length ? `<div class="adsub"><h4>채널별 (트래픽 획득)</h4><div class="tbl-wrap"><table class="tbl adtbl chtbl"><thead><tr><th>채널</th><th>세션</th><th>참여율</th></tr></thead><tbody>${ch.map(c => `<tr><th>${esc(c.name)}</th><td>${c.sessions === "" ? "-" : cnt(c.sessions)}</td><td>${c.engage === "" ? "-" : esc(c.engage) + "%"}</td></tr>`).join("")}</tbody></table></div></div>` : ""}
+        ${r.insight ? `<p class="dnote"><span class="mono muted">한 줄 해석</span>${cell(r.insight)}</p>` : ""}
+      </div>`;
+    }
     case "report":
       return `${r.ad ? adReportHtml(r.ad) : `<p class="muted">보고서 파일 없음</p>`}
         ${r.insight || r.next ? `<div class="grid2">${r.insight ? `<p class="dnote"><span class="mono muted">한 줄 해석</span>${cell(r.insight)}</p>` : ""}${r.next ? `<p class="dnote"><span class="mono muted">다음 주에 바꿀 것</span>${cell(r.next)}</p>` : ""}</div>` : ""}`;
@@ -1219,6 +1237,7 @@ function inputHtml(f, name) {
   if (f.type === "textarea") return `<textarea name="${name}" rows="4"${ph} maxlength="1500"></textarea>`;
   if (f.type === "select") return `<select name="${name}"><option value="">선택</option>${f.options.map(o => `<option>${esc(o)}</option>`).join("")}</select>`;
   if (f.type === "number") return `<input name="${name}" type="number" inputmode="decimal" step="0.5" min="${f.min}" max="${f.max}"${ph}>`;
+  if (f.type === "count") return `<input name="${name}" type="text" inputmode="decimal" maxlength="20"${ph}>`;
   if (f.type === "url") return `<input name="${name}" type="text" inputmode="url" maxlength="500"${ph}>`;
   return `<input name="${name}" type="text" maxlength="300"${ph}>`;
 }
@@ -1269,6 +1288,8 @@ function collectForm(form, t) {
   const val = (name, type) => {
     const v = (el(name)?.value ?? "").trim();
     if (type === "number") return v === "" ? "" : Math.max(-5, Math.min(5, Number(v)));
+    // 숫자 칸 : 쉼표, %, 9.2천 · 1.5만 같은 GA4 표기도 받음
+    if (type === "count") { const m = v.replace(/[,%\s]/g, "").match(/^(\d+(?:\.\d+)?)(천|만)?$/); return m ? Math.round(Number(m[1]) * (m[2] === "천" ? 1000 : m[2] === "만" ? 10000 : 1) * 100) / 100 : ""; }
     return v;
   };
   const out = {};
@@ -1326,7 +1347,12 @@ const DERIVE = {
   },
   vibecoding_landing: () => landingDefaults(),
   vibecoding_deploy: ({ get }) => ({ url: get("vibecoding_setup").url || get("vibecoding_iterate").preview || "" }),
-  analysis_direct: ({ get }) => { const ad = get("execution_report").ad, t = ad?.totals; return t ? { counts: { n: t.imp, n_0: t.clk, n_1: Math.max(0, t.imp - t.clk) }, period: ad.period || "" } : {}; },
+  analysis_direct: ({ get }) => {
+    const g = get("analysis_ga4");
+    if (g.imp !== "" && g.imp != null && g.clk !== "" && g.clk != null) return { counts: { n: g.imp, n_0: g.clk, n_1: Math.max(0, g.imp - g.clk) }, period: g.period || "" };
+    const ad = get("execution_report").ad, t = ad?.totals;
+    return t ? { counts: { n: t.imp, n_0: t.clk, n_1: Math.max(0, t.imp - t.clk) }, period: ad.period || "" } : {};
+  },
   execution_meta: ({ get }) => {
     const links = get("execution_measure").utm, list = Array.isArray(links) ? links : links ? [links] : [];
     const meta = list.find(x => x?.ch === UTM_CH[0][0] && safeUrl(x.url));
