@@ -1196,6 +1196,36 @@
     :is(#board, #pboard) .dcard-head h3 { font-size: 18px; }
   }
 
+  /* 기말레포트 */
+  .finalcta { display: flex; align-items: center; gap: 12px; margin-top: 16px; padding: 14px 18px; border: 1px solid var(--rule); border-radius: var(--r-lg); color: var(--ink-2); transition: border-color .15s, color .15s; }
+  .finalcta .mono { flex: none; font-size: 12px; font-weight: 600; color: var(--signal); }
+  .finalcta b { flex: 1; min-width: 0; font-size: var(--fs-sm); font-weight: 600; }
+  .finalcta .ic { width: 16px; height: 16px; }
+  .finalcta:hover { border-color: var(--signal); color: var(--signal); }
+  .finalcta.ready { background: var(--signal); border-color: var(--signal); color: var(--paper); }
+  .finalcta.ready .mono { color: var(--paper); opacity: .8; }
+  .final-page { padding-bottom: 80px; }
+  .fchk { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: start; gap: 14px; padding: 16px 0; border-bottom: 1px solid var(--rule); }
+  .fbox { display: grid; place-items: center; width: 22px; height: 22px; margin-top: 1px; border: 1.5px solid var(--line); border-radius: 6px; color: var(--paper); }
+  .fchk.ok .fbox { background: var(--signal); border-color: var(--signal); }
+  .fbox .ic { width: 14px; height: 14px; }
+  .fchk > div { display: grid; gap: 8px; min-width: 0; }
+  .fchk b { font-size: var(--fs-body); }
+  .fchk b .mono { margin-right: 4px; color: var(--signal); font-size: 13px; }
+  .fchk > div > span { font-size: var(--fs-sm); color: var(--ink-2); }
+  .fchk em { font-style: normal; color: #b4232a; }
+  .fchk .rate { max-width: 420px; }
+  .fleft { display: flex; flex-wrap: wrap; gap: 6px; }
+  .fleft a { padding: 4px 10px; border: 1px solid var(--rule); border-radius: 999px; font-size: 13px; color: var(--ink-2); }
+  .fleft a:hover { border-color: var(--signal); color: var(--signal); }
+  .fcount { font-size: 13px; color: var(--ink-3); }
+  .fsum { margin: 16px 0 0; color: var(--ink-2); }
+  .final-how { margin: 0 0 20px; padding-left: 1.2em; display: grid; gap: 6px; color: var(--ink-2); }
+  .final-act { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
+  .final-act .btn { height: 48px; padding: 0 24px; font-size: 15px; }
+  .final-act .btn .ic { width: 18px; height: 18px; }
+  @media (max-width: 640px) { .final-act .btn { width: 100%; justify-content: center; } }
+
   /* 인쇄 · PDF */
   .printbar { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
   #print-root { display: none; }

@@ -179,6 +179,7 @@ function currentRoute() {
   if (parts[0] === "s" && parts[1]) return { name: "student", uid: parts[1] };
   if (parts[0] === "class") return { name: "class" };
   if (parts[0] === "note") return { name: "note", id: parts[1] || "" };
+  if (parts[0] === "final") return { name: "final" };
   if (parts[0] === "profile") return { name: "profile" };
   if (parts[0] === "import") return { name: "import" };
   if (parts[0] === "case") return { name: "case" };
@@ -195,6 +196,7 @@ function routeKey(r) {
   if (r.name === "student") return r.uid === app.user.uid ? "dash:" + r.uid : "dash:" + r.uid;
   if (r.name === "class") return "class";
   if (r.name === "note") return "note:" + r.id;
+  if (r.name === "final") return "final";
   if (r.name === "profile") return "profile";
   if (r.name === "import") return "import";
   if (r.name === "file") return `file:${r.uid}:${r.fid}`;
@@ -214,6 +216,7 @@ function route() {
     else if (key === "class") mountClass();
     else if (key === "profile") mountProfile();
     else if (key.startsWith("note:")) mountNote(key.slice(5));
+    else if (key === "final") mountFinal();
     else if (key.startsWith("file:")) { const [, u, f] = key.split(":"); mountFile(u, f); }
     else if (key === "import") mountImport();
     else if (key.startsWith("dash:")) mountDashboard(key.slice(5));
@@ -227,6 +230,7 @@ function paint() {
   if (mounted === "class") paintClass();
   else if (mounted === "profile") paintProfile();
   else if (mounted.startsWith("note:")) paintNote(mounted.slice(5));
+  else if (mounted === "final") paintFinal();
   else if (mounted.startsWith("file:")) { const [, u, f] = mounted.split(":"); paintFile(u, f); }
   else if (mounted.startsWith("dash:")) paintDashboard(mounted.slice(5));
   else if (mounted.startsWith("stage:")) paintStage(stageOf(mounted.slice(6)));
@@ -247,6 +251,7 @@ function renderNav(r) {
     <a class="link" href="#/" ${dash ? 'aria-current="page"' : ""}>대시보드</a>
     <a class="link" href="#/class" ${r.name === "class" || (r.name === "student" && !dash) ? 'aria-current="page"' : ""}>전체보기</a>
     <a class="link" href="#/note" ${r.name === "note" ? 'aria-current="page"' : ""}>수업노트</a>
+    <a class="link hide-sm" href="#/final" ${r.name === "final" ? 'aria-current="page"' : ""}>기말레포트</a>
     <a class="link" href="#/profile" ${r.name === "profile" ? 'aria-current="page"' : ""}>내정보</a>
     ${caseLink}
     <button class="link mono hide-sm" type="button" data-act="logout">로그아웃</button>`;
@@ -337,6 +342,7 @@ function mountDashboard(uid) {
       ${side}
     </header>
     <div class="stats" id="stats"></div>
+    ${mine ? `<a class="finalcta" id="finalcta" href="#/final"></a>` : ""}
     <p class="vsavg" id="vsavg" hidden></p>
     <div id="oneline"></div>
     <nav class="dash-tabs" aria-label="과정 단계"><ol class="flow" id="flow" role="tablist"></ol></nav>
@@ -395,8 +401,12 @@ function paintDashboard(uid) {
     <div><b>${done}<span class="mono"> / ${tasks.length}</span></b><span class="mono">완료한 과제</span></div>
     <div>${nextHtml}<span class="mono">${next ? "다음 할 일" : "전체 과제"}</span></div>`;
 
-  const sm = resultOf(data, stageOf("strategy"), stageOf("strategy").tasks.find(x => x.id === "summary"));
-  $("oneline").innerHTML = hasValue(sm) ? `<section class="oneline"><span class="ol-label mono">한 문장 전략</span><p>${uid === "case" ? esc(data.name) + josa(data.name, "은", "는") : "나는"} <b>${esc(sm.target || "[타깃]")}</b>에게 <b>${esc(sm.value || "[가치]")}</b>${josa(sm.value || "가치", "을", "를")} <b>${esc(sm.channel || "[채널]")}</b>${josa(sm.channel || "채널", "으로", "로")} 전달해 <b class="st">${esc(sm.stage || "[단계]")}</b> 단계를 공략한다</p></section>` : "";
+  $("oneline").innerHTML = onelineHtml(data, uid);
+  if ($("finalcta")) {
+    const at = tsMs(data.final?.at);
+    $("finalcta").innerHTML = `<span class="mono">기말레포트</span><b>${at ? `제출함 · ${noteStamp(at)}` : done === tasks.length ? "모든 과제 완료 · 제출하기" : `과제 ${done} / ${tasks.length} · 다 채우면 PDF로 제출`}</b>${icon("right")}`;
+    $("finalcta").classList.toggle("ready", !at && done === tasks.length);
+  }
   paintBoard(uid, data, mine);
   animateDashboard(Boolean(s));
 }
@@ -417,30 +427,41 @@ function stageHtml(data, st, mine, print) {
       ${st.tasks.length ? "" : `<p class="empty mono">준비 중</p>`}
     </section>`;
 }
+function onelineHtml(data, uid) {
+  const sm = resultOf(data, stageOf("strategy"), stageOf("strategy").tasks.find(x => x.id === "summary"));
+  return hasValue(sm) ? `<section class="oneline"><span class="ol-label mono">한 문장 전략</span><p>${uid === "case" ? esc(data.name) + josa(data.name, "은", "는") : "나는"} <b>${esc(sm.target || "[타깃]")}</b>에게 <b>${esc(sm.value || "[가치]")}</b>${josa(sm.value || "가치", "을", "를")} <b>${esc(sm.channel || "[채널]")}</b>${josa(sm.channel || "채널", "으로", "로")} 전달해 <b class="st">${esc(sm.stage || "[단계]")}</b> 단계를 공략한다</p></section>` : "";
+}
+const noteStamp = ms => { const d = new Date(ms); return `${d.getMonth() + 1}월 ${d.getDate()}일 ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
 function paintBoard(uid, data, mine) {
   $("board").innerHTML = stageHtml(data, stageOf(dashTab[uid]), mine, false) + sourcesHtml(data);
   foldTrees($("board"));
   hydrateThumbs($("board"));
 }
 /* 인쇄 · PDF : 맨 위에 개인 정보, 이어서 현재 단계 또는 전체 단계 */
-function printDash(uid, mode) {
+async function printDash(uid, mode) {
   const data = (uid === "case" ? CASE : app.students.get(uid)) || {};
-  const stages = mode === "all" ? STAGES : [stageOf(dashTab[uid]) || STAGES[0]];
+  const stages = mode === "all" || mode === "final" ? STAGES : [stageOf(dashTab[uid]) || STAGES[0]];
   const facts = data.facts || factsOf(data);
   const d = new Date();
   const day = `${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())}`;
   let root = $("print-root");
   if (!root) { root = document.createElement("div"); root.id = "print-root"; document.body.appendChild(root); }
-  const one = $("oneline")?.innerHTML || "";
+  const one = onelineHtml(data, uid);
   root.innerHTML = `
     <header class="ph">
-      <p class="ph-course">온라인마케팅실전 2026 · 학습 포트폴리오</p>
+      <p class="ph-course">온라인마케팅실전 2026 · ${mode === "final" ? "기말레포트" : "학습 포트폴리오"}</p>
       <h1>${esc(data.name || "")}</h1>
-      <dl>${facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v || "-")}</dd></div>`).join("")}<div><dt>완료한 과제</dt><dd>${doneCount(data)} / ${allTasks().length}</dd></div><div><dt>범위</dt><dd>${mode === "all" ? "전체 단계" : esc(stages[0].name)}</dd></div><div><dt>출력일</dt><dd>${day}</dd></div></dl>
+      <dl>${facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v || "-")}</dd></div>`).join("")}<div><dt>완료한 과제</dt><dd>${doneCount(data)} / ${allTasks().length}</dd></div><div><dt>범위</dt><dd>${stages.length > 1 ? "전체 단계" : esc(stages[0].name)}</dd></div><div><dt>${mode === "final" ? "제출일" : "출력일"}</dt><dd>${day}</dd></div></dl>
       ${one}
     </header>
     <main id="pboard">${stages.map(st => stageHtml(data, st, false, true)).join("")}</main>`;
+  // 이미지가 다 불러와진 뒤 인쇄 (최대 10초)
   hydrateThumbs($("pboard"));
+  const imgs = [...$("pboard").querySelectorAll("img[data-thumb]")];
+  if (imgs.length) await Promise.race([
+    Promise.all(imgs.map(img => { const [u, f] = img.dataset.thumb.split("/"); return loadFile(u, f).then(c => { if (c && /^data:image\//.test(c.content)) { img.src = c.content; return img.decode().catch(() => {}); } }); })),
+    new Promise(r => setTimeout(r, 10000))
+  ]);
   document.body.classList.add("printing");
   const done = () => { document.body.classList.remove("printing"); root.innerHTML = ""; window.removeEventListener("afterprint", done); };
   window.addEventListener("afterprint", done);
@@ -1391,6 +1412,54 @@ function onResultSubmit(e, st, t) {
 }
 
 /* 내정보 */
+/* 기말레포트 제출 : 전체 결과물을 PDF로 받고 제출 시각을 남김 */
+function mountFinal() {
+  $("view").innerHTML = `
+    <header class="class-head"><div><h1>기말레포트 제출</h1><p class="mono muted">다섯 단계 결과물 전체를 PDF 한 파일로 받아 제출합니다</p></div></header>
+    <main class="final-page">
+      <section class="sec"><h2 class="sec-h">제출 준비</h2><div id="final-check"></div></section>
+      <section class="sec final-go">
+        <h2 class="sec-h">PDF 받기</h2>
+        <ol class="final-how">
+          <li>아래 버튼을 누르면 인쇄 창이 열립니다. PC의 크롬에서 하는 것을 권합니다</li>
+          <li>대상(프린터)을 <b>PDF로 저장</b>으로 고르고 저장합니다</li>
+          <li>저장한 PDF 파일을 안내받은 곳에 제출합니다</li>
+        </ol>
+        <div class="final-act"><button class="btn" type="button" id="final-print">${icon("print")}기말레포트 PDF 받기</button><p class="note mono" id="final-note" role="status"></p></div>
+      </section>
+    </main>`;
+  $("final-print").addEventListener("click", onFinalPrint);
+}
+function paintFinal() {
+  const el = $("final-check");
+  if (!el) return;
+  const data = me() || {};
+  if (!app.loaded) { el.innerHTML = `<p class="empty mono">불러오는 중</p>`; return; }
+  const total = allTasks().length, done = doneCount(data);
+  const prof = [["이름", data.name], ["학과", data.dept], ["학번", data.sid]];
+  const profOk = prof.every(([, v]) => v);
+  const at = tsMs(data.final?.at);
+  el.innerHTML = `
+    <div class="fchk ${profOk ? "ok" : ""}"><span class="fbox">${profOk ? icon("check") : ""}</span><div><b>내정보</b><span>${prof.map(([k, v]) => `${k} ${v ? esc(v) : "<em>비어 있음</em>"}`).join(" · ")}${data.school ? ` · ${esc(data.school)}` : ""}</span></div>${profOk ? "" : `<a class="more mono" href="#/profile">입력하기 ${icon("right")}</a>`}</div>
+    ${STAGES.map((st, i) => {
+      const p = stageProgress(data, st), left = st.tasks.filter(t => !taskDone(data, st, t) && !hasFiles(data, st, t));
+      const ok = !left.length;
+      return `<div class="fchk ${ok ? "ok" : ""}"><span class="fbox">${ok ? icon("check") : ""}</span><div><b><span class="mono">${pad(i + 1)}</span> ${esc(st.name)}</b>${bar(p.done, p.total)}${ok ? "" : `<span class="fleft">${left.map(t => `<a href="#/stage/${st.id}/${st.tasks.indexOf(t) + 1}">${esc(t.title)}</a>`).join("")}</span>`}</div><span class="mono fcount">${p.done} / ${p.total}</span></div>`;
+    }).join("")}
+    <p class="fsum mono">${done === total ? "모든 과제를 마쳤습니다" : `과제 ${total - done}개가 남았습니다. 남은 과제는 빈칸으로 출력됩니다`}${at ? ` · 마지막 제출 ${noteStamp(at)} (${data.final.done} / ${data.final.total})` : ""}</p>`;
+}
+async function onFinalPrint() {
+  const data = me() || {}, note = $("final-note");
+  if (!data.name) { flash(note, false, `먼저 <a href="#/profile">내정보</a>에서 이름을 저장하세요`); return; }
+  const btn = $("final-print"); btn.disabled = true;
+  flash(note, true, "준비 중입니다. 이미지가 많으면 몇 초 걸립니다");
+  let saved = true;
+  try { await saveMine({ final: { at: app.fb.fsMod.serverTimestamp(), done: doneCount(data), total: allTasks().length } }); }
+  catch { saved = false; }
+  try { await printDash(app.user.uid, "final"); } finally { btn.disabled = false; }
+  flash(note, saved, saved ? "제출 기록을 남겼습니다. 저장한 PDF 파일을 제출하세요" : "제출 기록은 남기지 못했습니다. 저장한 PDF 파일은 그대로 제출하면 됩니다");
+}
+
 /* 수업노트 */
 const sortedNotes = () => [...app.notes.entries()].sort((a, b) => String(b[1].date || "").localeCompare(String(a[1].date || "")) || (tsMs(b[1].updatedAt) - tsMs(a[1].updatedAt)));
 const tsMs = t => (t?.toMillis ? t.toMillis() : 0);
@@ -1716,7 +1785,8 @@ function paintClass() {
   const tasks = allTasks();
   const done = list.reduce((a, [, s]) => a + tasks.filter(x => taskDone(s, x.stage, x.task)).length, 0);
   const pct = list.length && tasks.length ? Math.round(done / (list.length * tasks.length) * 100) : 0;
-  $("class-sum").textContent = `${list.length}명 · 평균 완료율 ${pct}%`;
+  const sub = list.filter(([, s]) => tsMs(s.final?.at)).length;
+  $("class-sum").textContent = `${list.length}명 · 평균 완료율 ${pct}% · 기말레포트 제출 ${sub}명`;
   paintRace();
   if ($("bulk") && !$("bulk").disabled && !$("bulk").dataset.msg) {
     const n = sortedStudents().reduce((a, [, s]) => a + Object.keys(s.files || {}).length, 0);
@@ -1835,7 +1905,7 @@ function paintRoster() {
     // 설치와 첫 배포에서 올린 사이트 주소 (행 링크 안이라 span으로 두고 클릭 시 새 탭)
     const site = safeUrl(s.results?.vibecoding_setup?.url);
     return `<li><a class="r" href="#/s/${encodeURIComponent(uid)}">
-      <span class="who"><span class="nm${uid === app.user.uid ? " me" : ""}">${esc(s.name)}</span>${stampsHtml(s)}<span class="meta">${esc([s.school, s.dept, s.sid].filter(Boolean).join(" · "))}</span></span>
+      <span class="who"><span class="nm${uid === app.user.uid ? " me" : ""}">${esc(s.name)}</span>${stampsHtml(s)}<span class="meta">${esc([s.school, s.dept, s.sid].filter(Boolean).join(" · "))}</span>${tsMs(s.final?.at) ? `<span class="pill paid" title="기말레포트 제출 ${noteStamp(tsMs(s.final.at))}">제출</span>` : ""}</span>
       <span class="site">${site ? `<span class="sitelink" role="link" tabindex="0" data-site="${esc(site)}" title="${esc(site)}">${icon("ext")}<span>${esc(site.replace(/^https?:\/\//, "").replace(/\/$/, ""))}</span></span>` : ""}</span>
       ${bar(d, tasks.length)}
       <span class="cnt mono">${d} / ${tasks.length}</span>
