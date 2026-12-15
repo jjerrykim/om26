@@ -703,27 +703,27 @@ function renderResult(data, st, t, r) {
       const link = safeUrl(r.landing) ? r.landing : "";
       const stp = resultOf(data, stageOf("strategy"), stageOf("strategy").tasks.find(x => x.id === "stp")) || {};
       const ti = parseInt(String(stp.first || "").replace(/\D/g, ""), 10) - 1, seg = stp.segs?.[ti];
-      const bench = (r.bench || []).filter(b => b && (b.hook || b.flow || b.cta)), copies = (r.copies || []).filter(hasValue);
-      const tgt = [["연령", r.age], ["지역", r.area], ["관심사", r.interest]].filter(([, v]) => v);
+      const bench = (r.bench || []).filter(b => b && b.hook), copies = (r.copies || []).filter(hasValue);
+      const tgtText = r.target || [r.age, r.area, r.interest].filter(Boolean).join(" · ");
       return `<div class="metaad">
         ${metaMockHtml(data, uidOf(data), r)}
         <div class="mmeta">
           <p class="dnote"><span class="mono muted">캠페인 목표</span>${esc(r.goal || "트래픽")}</p>
-          <p class="dnote"><span class="mono muted">타겟${seg?.name ? ` · STP 1순위 ${esc(seg.name)}` : ""}</span>${tgt.length ? tgt.map(([k, v]) => `<span><b class="tk">${k}</b>${esc(v)}</span>`).join("") : `<span class="muted">-</span>`}</p>
+          <p class="dnote"><span class="mono muted">타겟</span>${tgtText ? esc(tgtText) : seg?.name ? `${esc(seg.name)} <small class="muted">STP 1순위</small>` : `<span class="muted">-</span>`}</p>
           <p class="dnote"><span class="mono muted">집행 여부</span>${r.run ? `<span><span class="pill${r.run === "초안 저장" ? "" : " paid"}">${esc(r.run)}</span></span>` : `<span class="muted">-</span>`}</p>
           ${link ? `<p class="dnote"><span class="mono muted">랜딩 URL</span><a class="ulink" href="${esc(link)}" target="_blank" rel="noopener noreferrer">${esc(link)}</a></p>` : ""}
         </div>
       </div>
       ${copies.length > 1 ? `<div class="copies">${copies.map((c, i) => `<div class="pane"><span class="mono muted">카피 ${i + 1}안</span><h4>${esc(c.title || "-")}</h4><p>${cell(c.copy)}</p></div>`).join("")}</div>` : ""}
-      ${bench.length ? `<div class="tbl-wrap"><table class="tbl bench"><thead><tr><th>벤치마킹</th><th>훅 (첫 문장)</th><th>장별 구성</th><th>CTA</th></tr></thead><tbody>${bench.map(b => `<tr><th>${esc(b.src || "-")}</th><td>${esc(b.hook || "-")}</td><td>${esc(b.flow || "-")}</td><td>${esc(b.cta || "-")}</td></tr>`).join("")}</tbody></table></div>` : ""}`;
+      ${bench.length ? `<div class="tbl-wrap"><table class="tbl bench"><thead><tr><th>벤치마킹</th><th>훅 (첫 문장)</th></tr></thead><tbody>${bench.map(b => `<tr><th>${esc(b.src || "-")}</th><td>${esc(b.hook)}</td></tr>`).join("")}</tbody></table></div>` : ""}`;
     }
     case "ga4": {
       const has = v => v !== "" && v != null;
-      const tiles = [["활성 사용자", has(r.users) ? cnt(r.users) : "-"], ["세션", has(r.sessions) ? cnt(r.sessions) : "-"], ["참여율", has(r.engage) ? `${r.engage}%` : "-"]];
+      const tiles = [["활성 사용자", has(r.users) ? cnt(r.users) : "-"], ["참여율", has(r.engage) ? `${r.engage}%` : "-"]];
       const f = t.fields.find(x => x.k === "utm");
       return `<div class="adrep">
         ${r.period ? `<p class="adper mono">${esc(r.period)}</p>` : ""}
-        <div class="adk ga3">${tiles.map(([k, v]) => `<div><span class="mono">${k}</span><b>${esc(v)}</b></div>`).join("")}</div>
+        <div class="adk ga2">${tiles.map(([k, v]) => `<div><span class="mono">${k}</span><b>${esc(v)}</b></div>`).join("")}</div>
         <div class="adsub"><h4>UTM 링크로 들어온 방문</h4>${checksHtml(f.options, r.utm)}</div>
         ${r.insight ? `<p class="dnote"><span class="mono muted">한 줄 해석</span>${cell(r.insight)}</p>` : ""}
       </div>`;
@@ -1210,17 +1210,12 @@ const pct = (a, b) => (b ? (a / b * 100).toFixed(2) + "%" : "-");
 function adReportHtml(a) {
   const t = a.totals || {};
   const tiles = [["노출수", cnt(t.imp)], ["클릭수", cnt(t.clk)], ["클릭률", pct(t.clk, t.imp)], ["평균 클릭비용", t.clk ? won(t.cost / t.clk) : "-"], ["총비용", won(t.cost)], ["전환수", t.conv ? `${cnt(t.conv)} · ${pct(t.conv, t.clk)}` : "0"]];
-  const days = a.days || [], maxImp = Math.max(1, ...days.map(d => d.imp)), maxClk = Math.max(1, ...days.map(d => d.clk));
-  const devs = (a.devs || []).filter(d => d.imp), devSum = devs.reduce((s, d) => s + d.imp, 0) || 1, devClk = devs.reduce((s, d) => s + d.clk, 0) || 1;
   const row = (name, v, extra = "") => `<tr><th>${esc(name)}${extra}</th><td>${cnt(v.imp)}</td><td>${cnt(v.clk)}</td><td>${pct(v.clk, v.imp)}</td><td>${v.clk ? won(v.cost / v.clk) : "-"}</td><td>${won(v.cost)}</td></tr>`;
   const head = first => `<thead><tr><th>${first}</th><th>노출</th><th>클릭</th><th>클릭률</th><th>평균 CPC</th><th>비용</th></tr></thead>`;
   return `<div class="adrep">
     <p class="adper mono">${esc(a.period || "")}${a.period ? " · " : ""}네이버 검색광고</p>
     <div class="adk">${tiles.map(([k, v]) => `<div><span class="mono">${k}</span><b>${v}</b></div>`).join("")}</div>
-    ${days.length > 1 ? `<div class="adsub"><h4>일별 추이</h4><div class="addays">${days.map(d => `<div class="dd" title="${esc(d.d)} 노출 ${cnt(d.imp)} · 클릭 ${cnt(d.clk)} · ${won(d.cost)}"><span class="bars"><i class="bi" style="height:${(d.imp / maxImp * 100).toFixed(1)}%"></i><i class="bc" style="height:${(d.clk / maxClk * 100).toFixed(1)}%"></i></span><small class="mono">${esc(d.d.replace(/^\d{4}\.\s?/, "").replace(/\.$/, ""))}</small><em class="mono">${cnt(d.clk)}</em></div>`).join("")}</div><p class="adleg mono"><span class="li"></span>노출 <span class="lc"></span>클릭 (막대 아래 숫자)</p></div>` : ""}
-    ${devs.length ? `<div class="adsub"><h4>기기별 비중</h4>${devs.map(d => `<div class="addev"><span>${esc(d.name)}</span><span class="track"><span style="width:${(d.imp / devSum * 100).toFixed(1)}%"></span></span><span class="mono">노출 ${Math.round(d.imp / devSum * 100)}% · 클릭 ${Math.round(d.clk / devClk * 100)}%</span></div>`).join("")}</div>` : ""}
-    ${(a.camps || []).length ? `<div class="adsub"><h4>캠페인별</h4><div class="tbl-wrap"><table class="tbl adtbl">${head("캠페인")}<tbody>${a.camps.map(c => row(c.name, c, c.type ? ` <small class="muted">${esc(c.type)}</small>` : "")).join("")}</tbody></table></div></div>` : ""}
-    ${(a.kws || []).length ? `<div class="adsub"><h4>키워드 상위 ${a.kws.length}개<small class="muted"> / 전체 ${cnt(a.kwN || a.kws.length)}개, 클릭순</small></h4><div class="tbl-wrap"><table class="tbl adtbl">${head("키워드")}<tbody>${a.kws.map(k => row(k.kw, k)).join("")}</tbody></table></div></div>` : ""}
+    ${(a.kws || []).length ? `<div class="adsub"><h4>키워드 상위 ${Math.min(5, a.kws.length)}개<small class="muted"> / 전체 ${cnt(a.kwN || a.kws.length)}개, 클릭순</small></h4><div class="tbl-wrap"><table class="tbl adtbl">${head("키워드")}<tbody>${a.kws.slice(0, 5).map(k => row(k.kw, k)).join("")}</tbody></table></div></div>` : ""}
   </div>`;
 }
 
@@ -1344,7 +1339,7 @@ const DERIVE = {
   execution_meta: ({ get }) => {
     const links = get("execution_measure").utm, list = Array.isArray(links) ? links : links ? [links] : [];
     const meta = list.find(x => x?.ch === UTM_CH[0][0] && safeUrl(x.url));
-    return { bench: [{ src: "메타 광고 라이브러리" }, { src: "인스타그램" }, { src: "인스타그램" }], goal: "트래픽", landing: meta?.url || utmUrl(siteBase(me()), UTM_CH[0][0], list[0]?.campaign) };
+    return { bench: [{ src: "메타 광고 라이브러리" }, { src: "인스타그램" }, { src: "인스타그램" }], goal: "트래픽", target: ctx().target, landing: meta?.url || utmUrl(siteBase(me()), UTM_CH[0][0], list[0]?.campaign) };
   },
   execution_channels: ({ get }) => { const m = get("strategy_summary"); return { why: m.channel ? `전략 한 문장의 채널 ${m.channel} · ${m.stage || ""} 단계 공략`.trim() : "" }; }
 };
