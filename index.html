@@ -1196,20 +1196,8 @@
     :is(#board, #pboard) .dcard-head h3 { font-size: 18px; }
   }
 
-  /* 광고 · GA4 깔때기 */
-  .funnel { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-  .funnel li { display: grid; grid-template-columns: 150px minmax(0, 1fr) 120px; align-items: center; gap: 14px; }
-  .fl-k { display: grid; gap: 2px; }
-  .fl-k b { font-size: var(--fs-sm); }
-  .fl-k small { font-size: 11px; color: var(--ink-3); }
-  .fl-bar { height: 14px; border-radius: 4px; background: var(--rule); overflow: hidden; }
-  .fl-bar i { display: block; height: 100%; background: var(--signal); }
-  .fl-v { display: flex; align-items: baseline; justify-content: flex-end; gap: 8px; font-weight: 700; }
-  .fl-v small { font-size: 12px; font-weight: 500; color: var(--ink-3); }
-  @media (max-width: 640px) { .funnel li { grid-template-columns: 92px minmax(0, 1fr) 84px; gap: 8px; } .fl-v { flex-direction: column; align-items: flex-end; gap: 0; } }
-
-  .tbl.chtbl { min-width: 0; }
-  .tbl.chtbl tbody th { min-width: 0; }
+  .adk.ga3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  @media (max-width: 640px) { .adk.ga3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } .adk.ga3 div { padding: 12px; } }
 
   /* 기말레포트 */
   .finalcta { display: flex; align-items: center; gap: 12px; margin-top: 16px; padding: 14px 18px; border: 1px solid var(--rule); border-radius: var(--r-lg); color: var(--ink-2); transition: border-color .15s, color .15s; }
